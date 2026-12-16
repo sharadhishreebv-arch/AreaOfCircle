@@ -25,6 +25,14 @@ pipeline {
             }
         }
 
+        stage('Code Analysis') {
+            steps {
+                withSonarQubeEnv('SonarQube') {
+                    bat 'mvn sonar:sonar -Dsonar.projectKey=AreaOfCircle'
+                }
+            }
+        }
+
         stage('Package') {
             steps {
                 bat 'mvn package'
