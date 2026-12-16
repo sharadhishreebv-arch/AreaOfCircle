@@ -7,48 +7,56 @@ pipeline {
         maven 'Maven3'
     }
 
-    stages {
+    environment {
+        IMAGE_NAME = 'sharadhi2013/dockerhub-java-app'
+        IMAGE_TAG = 'latest'
+    }
 
+    stages {
         stage('Checkout') {
             steps {
-                echo 'Checking out AreaOfCircle project'
+                checkout scm
             }
         }
 
         stage('Build') {
             steps {
-                bat 'mvn clean compile'
+                bat 'mvn -B clean package'
             }
         }
 
-        stage('Test and Coverage') {
+        stage('Docker Build') {
             steps {
-                bat 'mvn test'
+                bat 'docker build -t %IMAGE_NAME%:%IMAGE_TAG% .'
             }
         }
 
-        stage('Code Analysis') {
+        stage('Docker Hub Login and Push') {
             steps {
-                withSonarQubeEnv('SonarQube') {
-                    bat 'mvn org.sonarsource.scanner.maven:sonar-maven-plugin:sonar -Dsonar.projectKey=AreaOfCircle -Dsonar.coverage.jacoco.xmlReportPaths=target/site/jacoco/jacoco.xml'
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-credentials',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_TOKEN'
+                )]) {
+                    bat '''
+                        @echo off
+                        echo %DOCKER_TOKEN% | docker login -u %DOCKER_USER% --password-stdin
+                        if errorlevel 1 exit /b 1
+                        docker push %IMAGE_NAME%:%IMAGE_TAG%
+                        if errorlevel 1 exit /b 1
+                        docker logout
+                    '''
                 }
-            }
-        }
-
-        stage('Package') {
-            steps {
-                bat 'mvn package'
             }
         }
     }
 
     post {
         success {
-            echo 'AreaOfCircle Pipeline completed successfully!'
+            echo 'Application built and Docker image pushed successfully!'
         }
-
         failure {
-            echo 'Pipeline failed. Check the console output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
