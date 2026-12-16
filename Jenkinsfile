@@ -29,7 +29,6 @@ pipeline {
 
         stage('Check Docker') {
             steps {
-                bat 'where "%DOCKER_CLI%"'
                 bat '"%DOCKER_CLI%" version'
             }
         }
@@ -49,6 +48,7 @@ pipeline {
                 )]) {
                     bat '''
                         @echo off
+
                         echo %DOCKER_TOKEN% | "%DOCKER_CLI%" login -u %DOCKER_USER% --password-stdin
                         if errorlevel 1 exit /b 1
 
